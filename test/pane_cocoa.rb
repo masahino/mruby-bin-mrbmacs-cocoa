@@ -13,6 +13,24 @@ assert('Mrbmacs::PaneCocoa applies active native mode line colors') do
   assert_equal [theme.font_color[:color_mode_line][0, 2]], calls
 end
 
+assert('Mrbmacs::PaneCocoa applies shared calltip colors') do
+  view = CocoaViewForLayoutTest.new
+  pane = Mrbmacs::PaneCocoa.new(view)
+  theme = Mrbmacs::SolarizedDarkTheme.new
+
+  pane.apply_theme(theme)
+
+  assert_true view.theme_messages.include?(
+    [:calltip_back, theme.font_color[:color_caret_line][1]]
+  )
+  assert_true view.theme_messages.include?(
+    [:calltip_fore, theme.foreground_color]
+  )
+  assert_true view.theme_messages.include?(
+    [:calltip_fore_hlt, theme.font_color[:color_function_name][0]]
+  )
+end
+
 assert('Mrbmacs::PaneCocoa configures its line number margin') do
   view = CocoaViewForLayoutTest.new
   pane = Mrbmacs::PaneCocoa.new(view)
@@ -127,6 +145,7 @@ assert('Mrbmacs::PaneCocoa applies shared Scintilla defaults') do
   Mrbmacs::PaneCocoa.new(view)
 
   assert_equal [Scintilla::SC_CP_UTF8], view.codepages
+  assert_equal [1000], view.mouse_dwell_times
   assert_equal [10], view.autoc_max_heights
   assert_equal ["\t".ord], view.autoc_separators
 end

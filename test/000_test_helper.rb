@@ -132,6 +132,7 @@ class CocoaViewForLayoutTest
   attr_reader :vertical_scrollbar
   attr_reader :annotations
   attr_reader :autoc_max_heights, :autoc_separators, :codepages
+  attr_reader :mouse_dwell_times
   attr_reader :indicator_fills, :indicator_clears
 
   def initialize(docpointer = 100)
@@ -169,6 +170,7 @@ class CocoaViewForLayoutTest
     @autoc_max_heights = []
     @autoc_separators = []
     @codepages = []
+    @mouse_dwell_times = []
     @indicator_fills = []
     @indicator_clears = []
   end
@@ -249,6 +251,10 @@ class CocoaViewForLayoutTest
 
   def sci_set_codepage(codepage)
     @codepages << codepage
+  end
+
+  def sci_set_mouse_dwell_time(milliseconds)
+    @mouse_dwell_times << milliseconds
   end
 
   def sci_autoc_set_max_height(height)
@@ -405,6 +411,18 @@ class CocoaViewForLayoutTest
 
   def sci_indic_set_outline_alpha(indicator, alpha)
     @theme_messages << [:indicator_outline_alpha, indicator, alpha]
+  end
+
+  def sci_calltip_set_back(color)
+    @theme_messages << [:calltip_back, color]
+  end
+
+  def sci_calltip_set_fore(color)
+    @theme_messages << [:calltip_fore, color]
+  end
+
+  def sci_calltip_set_fore_hlt(color)
+    @theme_messages << [:calltip_fore_hlt, color]
   end
 
   def sci_set_extra_ascent(value)
