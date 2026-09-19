@@ -6,6 +6,9 @@ void
 mrbmacs_print_mruby_error(mrb_state *mrb)
 {
   if (mrb->exc != NULL) {
+#ifdef MRB_EXC_CHECK_EXIT
+    MRB_EXC_CHECK_EXIT(mrb, mrb->exc);
+#endif
     mrb_print_error(mrb);
   }
 }
