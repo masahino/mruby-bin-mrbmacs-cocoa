@@ -39,6 +39,10 @@ module Mrbmacs
     end
 
     def process_io_read_event(io)
+      # The dispatch source can fire after a synchronous request (wait_response) has already read
+      # the data, and the handler would then block the main thread in sysread.
+      return if io.closed? || IO.select([io], nil, nil, 0).nil?
+
       handler = @io_handler[io]
       handler.call(self, io) unless handler.nil?
     rescue StandardError => e

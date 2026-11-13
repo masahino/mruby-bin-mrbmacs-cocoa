@@ -121,20 +121,82 @@ end
 assert('Mrbmacs::ApplicationCocoa registers native IO readability') do
   app = CocoaIOApplicationForTest.allocate
   app.init_instance_variables
-  io = Object.new
-  io.define_singleton_method(:close) {}
+  reader, writer = IO.pipe
+  writer.write('x')
   called = false
 
-  app.add_io_read_event(io) { |_application, readable_io|
-    called = readable_io.equal?(io)
+  app.add_io_read_event(reader) { |_application, readable_io|
+    called = readable_io.equal?(reader)
   }
-  app.process_io_read_event(io)
+  app.process_io_read_event(reader)
 
-  assert_same io, app.watched_io
+  assert_same reader, app.watched_io
   assert_true called
 
-  app.del_io_read_event(io)
-  assert_same io, app.unwatched_io
+  app.del_io_read_event(reader)
+  assert_same reader, app.unwatched_io
+  writer.close
+end
+
+# The native event can outlive the data, e.g. after wait_response has read a reply synchronously.
+# Calling the handler then would block the main thread in sysread.
+def cocoa_io_event_calls(prepare)
+  app = CocoaIOApplicationForTest.allocate
+  app.init_instance_variables
+  reader, writer = IO.pipe
+  calls = 0
+  app.add_io_read_event(reader) { |_application, _io| calls += 1 }
+  prepare.call(reader, writer)
+  app.process_io_read_event(reader)
+  writer.close unless writer.closed?
+  reader.close unless reader.closed?
+  calls
+end
+
+assert('Mrbmacs::ApplicationCocoa calls the IO handler when data is readable') do
+  assert_equal 1, cocoa_io_event_calls(->(_r, w) { w.write('x') })
+end
+
+assert('Mrbmacs::ApplicationCocoa skips the IO handler when no data is left') do
+  assert_equal 0, cocoa_io_event_calls(->(_r, _w) {})
+end
+
+assert('Mrbmacs::ApplicationCocoa skips the IO handler after a synchronous read') do
+  prepare = lambda do |reader, writer|
+    writer.write('x')
+    reader.sysread(1)
+  end
+  assert_equal 0, cocoa_io_event_calls(prepare)
+end
+
+assert('Mrbmacs::ApplicationCocoa calls the IO handler for data left in the IO buffer') do
+  prepare = lambda do |reader, writer|
+    writer.write("a\nb\n")
+    reader.gets
+  end
+  assert_equal 1, cocoa_io_event_calls(prepare)
+end
+
+assert('Mrbmacs::ApplicationCocoa calls the IO handler at end of file') do
+  assert_equal 1, cocoa_io_event_calls(->(_r, w) { w.close })
+end
+
+assert('Mrbmacs::ApplicationCocoa skips the IO handler for a closed IO') do
+  prepare = lambda do |reader, _writer|
+    reader.close
+  end
+  assert_equal 0, cocoa_io_event_calls(prepare)
+end
+
+assert('Mrbmacs::ApplicationCocoa skips an unregistered IO') do
+  app = CocoaIOApplicationForTest.allocate
+  app.init_instance_variables
+  reader, writer = IO.pipe
+  writer.write('x')
+
+  assert_nil app.process_io_read_event(reader)
+  reader.close
+  writer.close
 end
 
 assert('Mrbmacs::ApplicationCocoa follows native pane focus') do
