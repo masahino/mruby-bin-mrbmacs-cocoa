@@ -23,9 +23,6 @@ MRuby::Build.new do |conf|
     g.linker.libraries.delete 'iconv' if RUBY_PLATFORM.include?('linux')
     g.skip_test = true
   end
-  conf.gem github: 'iij/mruby-regexp-pcre' do |g|
-    g.skip_test = true
-  end
 
   conf.gem File.expand_path(__dir__)
 
