@@ -1,12 +1,18 @@
+#ifdef MRBMACS_COCOA_KEY_TEST
+#import <Cocoa/Cocoa.h>
+#else
 #include "mrbmacs-cocoa-internal.h"
+#endif
 
 static NSString *
-mrbmacs_key_name(NSEvent *event)
+mrbmacs_key_name(NSEvent *event, NSString **input_character)
 {
   NSEventModifierFlags modifiers =
     event.modifierFlags & NSEventModifierFlagDeviceIndependentFlagsMask;
   NSString *characters;
   NSString *prefix = @"";
+
+  *input_character = nil;
 
   if ((modifiers & NSEventModifierFlagCommand) != 0) {
     return nil;
@@ -14,6 +20,13 @@ mrbmacs_key_name(NSEvent *event)
   characters = event.charactersIgnoringModifiers;
   if (characters.length == 0) {
     return nil;
+  }
+  if ((modifiers & (NSEventModifierFlagControl | NSEventModifierFlagOption)) == 0 &&
+      characters.length == 1) {
+    unichar character = [characters characterAtIndex:0];
+    if (character >= 32 && character <= 126) {
+      *input_character = characters;
+    }
   }
   if ((modifiers & NSEventModifierFlagControl) != 0) {
     prefix = @"C-";
@@ -43,10 +56,12 @@ mrbmacs_key_name(NSEvent *event)
   return [prefix stringByAppendingString:characters];
 }
 
+#ifndef MRBMACS_COCOA_KEY_TEST
 static NSEvent *
 mrbmacs_handle_key_event(NSEvent *event)
 {
-  NSString *key = mrbmacs_key_name(event);
+  NSString *input_character;
+  NSString *key = mrbmacs_key_name(event, &input_character);
   mrb_value handled;
   NSResponder *responder;
   BOOL echo_is_responder;
@@ -107,8 +122,10 @@ mrbmacs_handle_key_event(NSEvent *event)
     return mrb_test(handled) ? nil : event;
   }
   handled = mrb_funcall(
-    mrbmacs_mrb, mrbmacs_app, "key_press", 1,
-    mrb_str_new_cstr(mrbmacs_mrb, key.UTF8String)
+    mrbmacs_mrb, mrbmacs_app, "key_press", 2,
+    mrb_str_new_cstr(mrbmacs_mrb, key.UTF8String),
+    input_character == nil ? mrb_nil_value() :
+      mrb_str_new_cstr(mrbmacs_mrb, input_character.UTF8String)
   );
   if (mrbmacs_mrb->exc != NULL) {
     mrbmacs_print_mruby_error(mrbmacs_mrb);
@@ -133,4 +150,5 @@ mrbmacs_event_remove_monitor(void)
 {
   [NSEvent removeMonitor:key_event_monitor];
 }
+#endif
 

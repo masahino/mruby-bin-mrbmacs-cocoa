@@ -128,7 +128,7 @@ module Mrbmacs
 
     # Returns true only when mrbmacs consumed the key. Unhandled keys continue
     # through Scintilla's Cocoa text input path, including IME composition.
-    def key_press(key)
+    def key_press(key, input_character = nil)
       if key == 'Escape'
         @frame.discard_edit_marked_text
         add_recent_key(key)
@@ -136,6 +136,10 @@ module Mrbmacs
         return true
       end
 
+      if @prefix_key.empty? && key.length == 1 && @current_buffer.mode.name == 'trr' &&
+         !input_character.nil?
+        key = input_character
+      end
       key_sequence = "#{@prefix_key}#{key}"
       command = key_scan(key_sequence)
       if command.nil?

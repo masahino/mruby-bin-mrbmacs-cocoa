@@ -1,4 +1,5 @@
 require 'rbconfig'
+require 'tmpdir'
 
 Dir[File.expand_path('tasks/*.rake', __dir__)].sort.each { |task| load task }
 
@@ -23,8 +24,19 @@ task compile: :mruby do
 end
 
 desc 'Run mrbmacs Cocoa frontend tests'
-task test: :mruby do
+task test: [:mruby, :native_key_test] do
   sh "cd mruby && #{RAKE} all test MRUBY_CONFIG=#{MRUBY_CONFIG}"
+end
+
+desc 'Test Cocoa key event normalization'
+task :native_key_test do
+  Dir.mktmpdir('mrbmacs-cocoa-key-') do |directory|
+    executable = File.join(directory, 'native_key_event')
+    sh 'clang', '-x', 'objective-c', '-framework', 'Cocoa',
+       '-o', executable,
+       File.expand_path('native_test/native_key_event.m', __dir__)
+    sh executable
+  end
 end
 
 desc 'Run mrbmacs Cocoa frontend binary tests'

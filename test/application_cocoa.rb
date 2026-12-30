@@ -295,6 +295,42 @@ assert('Mrbmacs::ApplicationCocoa handles a Scintilla key command') do
   assert_equal [Scintilla::SCI_CHARRIGHT], view.messages
 end
 
+assert('Mrbmacs::ApplicationCocoa uses the original printable key only in TRR mode') do
+  buffer = Mrbmacs::Buffer.new('*TRR*')
+  mode = Mrbmacs::Mode.new
+  mode.name = 'trr'
+  mode.keymap['A'] = 'capture_uppercase'
+  mode.keymap['!'] = 'capture_symbol'
+  buffer.mode = mode
+  view = CocoaViewForLayoutTest.new
+  frame = Mrbmacs::FrameCocoa.new(
+    Mrbmacs::TabLayout.new(Mrbmacs::PaneCocoa.new(view, buffer))
+  )
+  app = build_cocoa_application_for_test(frame, buffer)
+  captured = []
+  app.define_singleton_method(:capture_uppercase) { captured << 'A' }
+  app.define_singleton_method(:capture_symbol) { captured << '!' }
+
+  assert_true app.key_press('a', 'A')
+  assert_true app.key_press('!', '!')
+  assert_true app.key_press('C-f', 'F')
+  assert_equal ['A', '!'], captured
+  assert_equal [Scintilla::SCI_CHARRIGHT], view.messages
+end
+
+assert('Mrbmacs::ApplicationCocoa keeps the ordinary key path outside TRR') do
+  buffer = Mrbmacs::Buffer.new('*scratch*')
+  view = CocoaViewForLayoutTest.new
+  frame = Mrbmacs::FrameCocoa.new(
+    Mrbmacs::TabLayout.new(Mrbmacs::PaneCocoa.new(view, buffer))
+  )
+  app = build_cocoa_application_for_test(frame, buffer)
+
+  assert_false app.key_press('a', 'A')
+  assert_true app.key_press('C-f')
+  assert_equal [Scintilla::SCI_CHARRIGHT], view.messages
+end
+
 assert('Mrbmacs::ApplicationCocoa discards edit marked text before a command') do
   buffer = Mrbmacs::Buffer.new('*scratch*')
   view = CocoaViewForLayoutTest.new
