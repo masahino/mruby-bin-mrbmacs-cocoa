@@ -217,7 +217,19 @@ class CocoaViewForLayoutTest
   end
 
   def sci_get_readonly
-    false
+    !!@readonly
+  end
+
+  def sci_set_readonly(value)
+    @readonly = value != 0
+  end
+
+  def sci_set_change_history(value)
+    @change_history = value
+  end
+
+  def sci_set_undo_collection(value)
+    @undo_collection = value
   end
 
   def sci_goto_pos(position)
@@ -505,7 +517,12 @@ class CocoaViewForLayoutTest
     @theme_messages << [:wrap_mode, mode]
   end
 
+  def sci_get_anchor
+    @selection_start
+  end
+
   def sci_set_anchor(position)
+    @selection_start = position
     @messages << [:set_anchor, position]
   end
 
@@ -522,6 +539,7 @@ class CocoaViewForLayoutTest
   end
 
   def sci_set_empty_selection(position)
+    sci_goto_pos(position)
     @messages << [:set_empty_selection, position]
   end
 
@@ -545,7 +563,10 @@ class CocoaViewForLayoutTest
     @text += text
   end
 
+  alias sci_append_text sci_add_text
+
   def sci_document_end
+    sci_goto_pos(sci_get_length)
     @messages << :document_end
   end
 
@@ -604,6 +625,10 @@ class CocoaViewForLayoutTest
 
   def sci_marker_define(marker, symbol)
     @fold_messages << [:marker, marker, symbol]
+  end
+
+  def sci_get_mod_event_mask
+    @mod_event_masks.last || 0
   end
 
   def sci_set_mod_event_mask(mask)

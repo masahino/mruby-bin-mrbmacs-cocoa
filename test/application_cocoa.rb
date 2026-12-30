@@ -249,7 +249,7 @@ assert('Mrbmacs::ApplicationCocoa opens a new file with shared find_file') do
   assert_equal 'New file', frame.last_message
 end
 
-assert('Mrbmacs::ApplicationCocoa switches safely with only one buffer') do
+assert('Mrbmacs::ApplicationCocoa opens *Messages* by default when only *scratch* exists') do
   buffer = Mrbmacs::Buffer.new('*scratch*')
   view = CocoaViewForLayoutTest.new
   echo_win = CocoaViewForLayoutTest.new
@@ -261,8 +261,14 @@ assert('Mrbmacs::ApplicationCocoa switches safely with only one buffer') do
 
   assert_true app.key_press('C-x')
   assert_true app.key_press('b')
-  assert_same buffer, app.current_buffer
-  assert_equal [buffer], app.buffer_list
+  assert_equal '*Messages*', app.current_buffer.name
+  assert_equal [buffer, app.current_buffer], app.buffer_list
+  assert_same app.current_buffer, frame.edit_win.buffer
+  assert_true view.sci_get_readonly
+
+  app.instance_variable_get(:@logger).info 'Cocoa log update'
+  assert_true view.text.include?('Cocoa log update')
+  assert_equal view.sci_get_length, view.sci_get_current_pos
 end
 
 assert('Mrbmacs::ApplicationCocoa kills a buffer through shared command') do
